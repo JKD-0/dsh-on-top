@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Keep window on top",
+    "description": "Adds a pin at the right end of the Windows title bar that keeps the desktop window above other windows.",
+    "detail": "README.md"
+  }
+}

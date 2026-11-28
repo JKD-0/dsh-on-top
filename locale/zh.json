@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "窗口置顶",
+    "description": "在 Windows 标题栏最右加一个图钉，把桌面窗口固定在其他窗口之上，方便边看 DSH 边操作别的程序。",
+    "detail": "README.md"
+  }
+}
