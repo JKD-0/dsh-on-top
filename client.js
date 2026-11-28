@@ -120,18 +120,51 @@ html[data-windows-titlebar][data-fullscreen] .dsh-window-pin-seat { display: non
       // every focus change re-reads it (another tool may have pinned the window
       // while this page was in the background). A failed read keeps the last
       // known state and the button stays usable for a click.
+      //
+      // Fullscreen is mirrored onto <html data-fullscreen> by the desktop
+      // preload; telling the Host about it lets it drop the pin while the
+      // window covers the screen and restore it on the way out.
       React.useEffect(() => {
         let alive = true
+        const root = document.documentElement
         const refresh = () => {
           void callRoute('window-pin/state', 'GET')
             .then((value) => { if (alive) setPinned(value) })
             .catch(() => {})
         }
+        const postFullscreen = (active) => {
+          void callRoute(`window-pin/fullscreen?active=${active ? 1 : 0}`, 'POST')
+            .then((value) => { if (alive) setPinned(value) })
+            .catch(() => {})
+        }
+        let wasFullscreen = root.hasAttribute('data-fullscreen')
         refresh()
+        // Report the state this page starts in: a reload inside fullscreen must
+        // still take the pin down instead of leaving it behind.
+        postFullscreen(wasFullscreen)
+        const onFullscreenChange = () => {
+          const active = root.hasAttribute('data-fullscreen')
+          if (active === wasFullscreen) return
+          wasFullscreen = active
+          postFullscreen(active)
+        }
+        const observer = new MutationObserver(onFullscreenChange)
+        observer.observe(root, { attributes: true, attributeFilter: ['data-fullscreen'] })
+        // Maximizing or restoring the window changes the pin on the Host side;
+        // the resize that comes with it is the page's only notice of that.
+        let resizeTimer = 0
+        const onResize = () => {
+          clearTimeout(resizeTimer)
+          resizeTimer = setTimeout(refresh, 250)
+        }
+        window.addEventListener('resize', onResize)
         window.addEventListener('focus', refresh)
         document.addEventListener('visibilitychange', refresh)
         return () => {
           alive = false
+          observer.disconnect()
+          clearTimeout(resizeTimer)
+          window.removeEventListener('resize', onResize)
           window.removeEventListener('focus', refresh)
           document.removeEventListener('visibilitychange', refresh)
         }
